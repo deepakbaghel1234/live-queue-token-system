@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Counter Admin Panel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 28px 22px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    h2 { text-align: center; font-size: 20px; margin-bottom: 20px; color: #38bdf8; }
+    .display {
+      background: #0f172a;
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 20px;
+      border: 1px solid #334155;
+    }
+    .display span { font-size: 13px; color: #94a3b8; text-transform: uppercase; }
+    .display h1 { font-size: 64px; color: #4ade80; margin-top: 4px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-bottom: 18px; }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-prev { background: #334155; color: #f8fafc; }
+    .btn-next { background: #22c55e; color: #052e16; font-size: 18px; }
+    .btn-reset { background: #ef4444; color: white; width: 100%; padding: 12px; font-size: 14px; margin-top: 10px; }
+    .input-group { margin-top: 16px; }
+    label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: white;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .btn-save { background: #38bdf8; color: #0f172a; width: 100%; padding: 12px; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>Counter Control Panel</h2>
+
+    <div class="display">
+      <span>Active Token Number</span>
+      <h1 id="adminToken">0</h1>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-prev" id="prevBtn">-1 Back</button>
+      <button class="btn-next" id="nextBtn">NEXT TOKEN (+1)</button>
+    </div>
+
+    <div class="input-group">
+      <label>Clinic / Shop Name</label>
+      <input type="text" id="shopInput" placeholder="e.g. City Care Clinic" />
+
+      <label>Live Notice for Customers</label>
+      <input type="text" id="noticeInput" placeholder="e.g. Doctor is in, 5 mins per patient" />
+
+      <button class="btn-save" id="saveInfoBtn">Update Shop Info</button>
+    </div>
+
+    <button class="btn-reset" id="resetBtn">Reset Counter to 0</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAI0Jz-ioLiG_y_QSePnG0LWQqjzB3OUho",
+      authDomain: "live-token-system.firebaseapp.com",
+      databaseURL: "https://live-token-system-default-rtdb.firebaseio.com",
+      projectId: "live-token-system",
+      storageBucket: "live-token-system.firebasestorage.app",
+      messagingSenderId: "940202831523",
+      appId: "1:940202831523:web:471ebe933d0d7e19721916"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const queueRef = ref(db, 'queue');
+
+    let currentCount = 0;
+
+    onValue(queueRef, (snapshot) => {
+      const data = snapshot.val() || {};
+      currentCount = data.currentToken ?? 0;
+      document.getElementById('adminToken').innerText = currentCount;
+      if (data.shopName && !document.getElementById('shopInput').value) {
+        document.getElementById('shopInput').value = data.shopName;
+      }
+      if (data.notice && !document.getElementById('noticeInput').value) {
+        document.getElementById('noticeInput').value = data.notice;
+      }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      update(queueRef, { currentToken: currentCount + 1 });
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (currentCount > 0) update(queueRef, { currentToken: currentCount - 1 });
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (confirm("Reset token number back to 0?")) {
+        update(queueRef, { currentToken: 0 });
+      }
+    });
+
+    document.getElementById('saveInfoBtn').addEventListener('click', () => {
+      const shopName = document.getElementById('shopInput').value.trim();
+      const notice = document.getElementById('noticeInput').value.trim();
+      update(queueRef, {
+        ...(shopName && { shopName }),
+        ...(notice && { notice })
+      });
+      alert("Updated!");
+    });
+  </script>
+</body>
+</html>
